@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tetris Neon SRS</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Background Animated Gradient Grid -->
+    <div class="bg-grid"></div>
+
+    <div id="game-container">
+      <!-- Left Panel: Hold & Stats -->
+      <div class="side-panel left-panel">
+        <div class="panel-box">
+          <h3>HOLD</h3>
+          <canvas id="hold-canvas" width="120" height="120"></canvas>
+        </div>
+
+        <div class="panel-box stats-box">
+          <div class="stat-item">
+            <span class="stat-label">LEVEL</span>
+            <span id="level-val" class="stat-val">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">LINES</span>
+            <span id="lines-val" class="stat-val">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">TIME</span>
+            <span id="time-val" class="stat-val">00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Main Playing Board Canvas -->
+      <div class="board-wrapper">
+        <canvas id="tetris-canvas" width="300" height="600"></canvas>
+
+        <!-- Message Alerts Overlay (T-Spin, Tetris, B2B, Combo) -->
+        <div id="alert-overlay"></div>
+
+        <!-- Start/Menu Overlay -->
+        <div id="menu-overlay" class="overlay active">
+          <div class="overlay-content">
+            <h1 class="glow-title">TETRIS NEON</h1>
+            <p class="subtitle">SRS GUIDELINE ENGINE</p>
+            <button id="start-btn" class="neon-btn">JUGAR</button>
+            <div class="controls-guide">
+              <h3>CONTROLES</h3>
+              <div class="control-row"><span>← / →</span><span>Mover</span></div>
+              <div class="control-row"><span>↓</span><span>Caída suave</span></div>
+              <div class="control-row"><span>Espacio</span><span>Caída rápida</span></div>
+              <div class="control-row"><span>↑ / X</span><span>Rotar Horario</span></div>
+              <div class="control-row"><span>Z</span><span>Rotar Antihorario</span></div>
+              <div class="control-row"><span>C / Shift</span><span>Guardar (Hold)</span></div>
+              <div class="control-row"><span>P</span><span>Pausa</span></div>
+              <div class="control-row"><span>R</span><span>Reiniciar</span></div>
+              <div class="control-row"><span>M</span><span>Silenciar Música</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pause Overlay -->
+        <div id="pause-overlay" class="overlay">
+          <div class="overlay-content">
+            <h2 class="glow-text">PAUSA</h2>
+            <p>Presiona <span class="key-badge">P</span> para continuar</p>
+            <button id="resume-btn" class="neon-btn mini">REANUDAR</button>
+            <button id="restart-btn" class="neon-btn mini secondary">REINICIAR</button>
+          </div>
+        </div>
+
+        <!-- Game Over Overlay -->
+        <div id="gameover-overlay" class="overlay">
+          <div class="overlay-content">
+            <h2 class="glow-text error">FIN DE JUEGO</h2>
+            <div class="final-score-box">
+              <p>PUNTUACIÓN FINAL</p>
+              <h2 id="final-score-val" class="glow-val">0</h2>
+            </div>
+            <button id="restart-go-btn" class="neon-btn">JUGAR DE NUEVO</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Score & Next Queue -->
+      <div class="side-panel right-panel">
+        <div class="panel-box">
+          <h3>SCORE</h3>
+          <div id="score-val" class="score-display">0</div>
+          <div class="high-score-wrapper">
+            <span class="hs-label">BEST</span>
+            <span id="highscore-val">0</span>
+          </div>
+        </div>
+
+        <div class="panel-box next-box">
+          <h3>NEXT</h3>
+          <canvas id="next-canvas" width="120" height="400"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Modules -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

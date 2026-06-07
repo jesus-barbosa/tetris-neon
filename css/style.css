@@ -1,0 +1,414 @@
+/* Tetris Neon SRS CSS Stylesheet */
+
+:root {
+  --bg-color: #05050d;
+  --panel-bg: rgba(10, 10, 25, 0.8);
+  --panel-border: rgba(0, 240, 240, 0.2);
+  --text-color: #f0f0ff;
+  --font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+
+  /* Piece Colors */
+  --color-I: #00f0f0;
+  --color-O: #f0f000;
+  --color-T: #a000f0;
+  --color-S: #00f000;
+  --color-Z: #f00000;
+  --color-J: #0000f0;
+  --color-L: #f0a000;
+
+  /* Neon glows */
+  --glow-cyan: 0 0 10px rgba(0, 240, 240, 0.6), 0 0 20px rgba(0, 240, 240, 0.3);
+  --glow-magenta: 0 0 10px rgba(240, 0, 240, 0.6), 0 0 20px rgba(240, 0, 240, 0.3);
+  --glow-red: 0 0 10px rgba(240, 0, 0, 0.6), 0 0 20px rgba(240, 0, 0, 0.3);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  font-family: var(--font-family);
+  overflow: hidden;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+#game-wrapper {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  perspective: 1000px;
+}
+
+/* Background grid animation */
+.bg-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%;
+  height: 200%;
+  background-image: 
+    linear-gradient(rgba(0, 240, 240, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 240, 0.03) 1px, transparent 1px);
+  background-size: 50px 50px;
+  transform: rotateX(60deg) translateY(-30%) translateX(-25%);
+  animation: gridMove 20s linear infinite;
+  z-index: 1;
+}
+
+@keyframes gridMove {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 1000px; }
+}
+
+/* Main Container Layout */
+#game-container {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  gap: 25px;
+  align-items: stretch;
+  max-width: 900px;
+  padding: 20px;
+}
+
+/* Panels */
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 160px;
+}
+
+.panel-box {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+}
+
+.panel-box h3 {
+  font-size: 0.9rem;
+  letter-spacing: 2px;
+  color: #88a;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+/* Stats Box */
+.stats-box {
+  flex-grow: 1;
+  justify-content: space-around;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: #668;
+  letter-spacing: 1px;
+}
+
+.stat-val {
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--color-I);
+  text-shadow: var(--glow-cyan);
+}
+
+/* Score displays */
+.score-display {
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: #f000f0;
+  text-shadow: var(--glow-magenta);
+  margin-bottom: 5px;
+}
+
+.high-score-wrapper {
+  display: flex;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: #88a;
+}
+
+.high-score-wrapper #highscore-val {
+  color: var(--color-O);
+  font-weight: bold;
+}
+
+/* Center Board Canvas Area */
+.board-wrapper {
+  position: relative;
+  background: var(--panel-bg);
+  border: 2px solid rgba(0, 240, 240, 0.3);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 0 25px rgba(0, 240, 240, 0.15), inset 0 0 20px rgba(0, 0, 0, 0.8);
+  width: 304px;
+  height: 604px;
+}
+
+#tetris-canvas {
+  display: block;
+  background: transparent;
+}
+
+/* Floating Alerts Overlay */
+#alert-overlay {
+  position: absolute;
+  top: 30%;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 20;
+}
+
+.alert-msg {
+  font-size: 1.3rem;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #fff;
+  text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
+  animation: alertFadeIn 1s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+  padding: 5px 15px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.alert-msg.tetris {
+  color: var(--color-L);
+  text-shadow: 0 0 10px var(--color-L);
+  font-size: 1.7rem;
+}
+
+.alert-msg.tspin {
+  color: var(--color-T);
+  text-shadow: 0 0 10px var(--color-T);
+  font-size: 1.5rem;
+}
+
+.alert-msg.b2b {
+  color: var(--color-O);
+  text-shadow: 0 0 8px var(--color-O);
+  font-size: 1rem;
+}
+
+.alert-msg.combo {
+  color: var(--color-S);
+  text-shadow: 0 0 8px var(--color-S);
+  font-size: 1.1rem;
+}
+
+@keyframes alertFadeIn {
+  0% { transform: scale(0.5) translateY(20px); opacity: 0; }
+  15% { transform: scale(1.1) translateY(-2px); opacity: 1; }
+  30% { transform: scale(1) translateY(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-40px); opacity: 0; }
+}
+
+/* Screen Overlays */
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(4, 4, 12, 0.92);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 30;
+}
+
+.overlay.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.overlay-content {
+  text-align: center;
+  padding: 25px;
+  width: 90%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+
+/* Titles and Typography */
+.glow-title {
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 4px;
+  background: linear-gradient(135deg, #00f0f0, #f000f0);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 8px rgba(0, 240, 240, 0.5));
+  margin-bottom: 2px;
+}
+
+.subtitle {
+  font-size: 0.75rem;
+  letter-spacing: 3px;
+  color: #668;
+  font-weight: bold;
+}
+
+.glow-text {
+  font-size: 1.8rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: var(--color-I);
+  text-shadow: var(--glow-cyan);
+}
+
+.glow-text.error {
+  color: var(--color-Z);
+  text-shadow: var(--glow-red);
+}
+
+/* Badges and Values */
+.key-badge {
+  background: #224;
+  border: 1px solid #446;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.8rem;
+  font-family: monospace;
+  color: #00f0f0;
+  font-weight: bold;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.final-score-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  padding: 15px 30px;
+  border-radius: 10px;
+  margin: 10px 0;
+}
+
+.final-score-box p {
+  font-size: 0.75rem;
+  color: #88a;
+  letter-spacing: 1.5px;
+}
+
+.glow-val {
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: #f000f0;
+  text-shadow: var(--glow-magenta);
+  margin-top: 5px;
+}
+
+/* Buttons */
+.neon-btn {
+  background: transparent;
+  border: 2px solid #00f0f0;
+  border-radius: 25px;
+  color: #00f0f0;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: bold;
+  letter-spacing: 2px;
+  padding: 10px 30px;
+  transition: all 0.2s ease;
+  text-shadow: 0 0 2px #00f0f0;
+  box-shadow: 0 0 10px rgba(0, 240, 240, 0.2);
+  outline: none;
+}
+
+.neon-btn:hover {
+  background: #00f0f0;
+  color: #05050d;
+  box-shadow: 0 0 25px rgba(0, 240, 240, 0.6);
+  text-shadow: none;
+}
+
+.neon-btn.secondary {
+  border-color: #f000f0;
+  color: #f000f0;
+  box-shadow: 0 0 10px rgba(240, 0, 240, 0.2);
+  text-shadow: 0 0 2px #f000f0;
+}
+
+.neon-btn.secondary:hover {
+  background: #f000f0;
+  color: #05050d;
+  box-shadow: 0 0 25px rgba(240, 0, 240, 0.6);
+  text-shadow: none;
+}
+
+.neon-btn.mini {
+  font-size: 0.85rem;
+  padding: 8px 20px;
+}
+
+/* Controls Guide table */
+.controls-guide {
+  width: 100%;
+  margin-top: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.controls-guide h3 {
+  font-size: 0.75rem;
+  color: #668;
+  letter-spacing: 1.5px;
+  margin-bottom: 5px;
+}
+
+.control-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #bbf;
+}
+
+.control-row span:first-child {
+  font-family: monospace;
+  font-weight: bold;
+  color: #00f0f0;
+}
+
+.control-row span:last-child {
+  color: #88a;
+}

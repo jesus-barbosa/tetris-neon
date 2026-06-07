@@ -1,0 +1,12 @@
+{
+  "name": "tetris-srs",
+  "version": "1.0.0",
+  "description": "Tetris Web with SRS guideline and high performance engine",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
