@@ -2,6 +2,7 @@
 import { GameState } from './state.js';
 import { CanvasRenderer } from './render.js';
 import { KeyboardInput } from './input.js';
+import { TouchInput, isTouchDevice } from './touch.js';
 import { AudioManager } from './audio.js';
 import { effects } from './effects.js';
 import { COLORS } from './pieces.js';
@@ -21,6 +22,10 @@ class TetrisGame {
     this.highScoreEl = document.getElementById('highscore-val');
     this.finalScoreEl = document.getElementById('final-score-val');
 
+    // Mobile topbar duplicates
+    this.scorePillEl = document.getElementById('score-val-pill');
+    this.levelPillEl = document.getElementById('level-val-pill');
+
     // Overlay elements
     this.menuOverlay = document.getElementById('menu-overlay');
     this.pauseOverlay = document.getElementById('pause-overlay');
@@ -38,6 +43,7 @@ class TetrisGame {
     this.audio = new AudioManager();
     this.renderer = new CanvasRenderer(this.boardCanvas, this.holdCanvas, this.nextCanvas);
     this.input = new KeyboardInput(this.state, this.audio);
+    this.touch = isTouchDevice() ? new TouchInput(this.state, this.audio) : null;
 
     // Loop control
     this.lastFrame = 0;
@@ -50,21 +56,59 @@ class TetrisGame {
     // Bind UI
     this.bindUI();
 
+    // Listen to viewport changes from the renderer
+    this.bindViewportEvents();
+
+    // Apply initial responsive layout
+    this.applyResponsiveLayout();
+
     // Initial render of menu state
     this.updateHUD();
+  }
+
+  // Read CSS variables and apply them to the renderer's board/canvas sizes
+  applyResponsiveLayout() {
+    const root = document.documentElement;
+    const style = getComputedStyle(root);
+    const cssNumber = (name, fallback) => {
+      const v = parseFloat(style.getPropertyValue(name));
+      return Number.isFinite(v) && v > 0 ? v : fallback;
+    };
+
+    const blockSize = cssNumber('--board-block-size', 30);
+    const boardWidth = cssNumber('--board-width', 304);
+    const boardHeight = cssNumber('--board-height', 604);
+    const holdSize = cssNumber('--hold-size', 120);
+    const nextWidth = cssNumber('--next-width', 120);
+    const nextHeight = cssNumber('--next-height', 400);
+
+    this.renderer.resizeBoard({
+      blockSize,
+      boardWidth,
+      boardHeight,
+      holdSize,
+      nextWidth,
+      nextHeight
+    });
+  }
+
+  bindViewportEvents() {
+    // When the renderer reports a DPR / viewport change, re-apply layout
+    window.addEventListener('renderer:viewportchange', () => this.applyResponsiveLayout());
+    // Also on resize / orientation
+    window.addEventListener('resize', () => this.applyResponsiveLayout());
+    window.addEventListener('orientationchange', () => this.applyResponsiveLayout());
   }
 
   patchStateEvents() {
     const originalLock = this.state.lockPiece.bind(this.state);
     this.state.lockPiece = () => {
-      // Before locking, trigger lock particles for the current piece
       if (this.state.currentPiece) {
         const { matrix, x, y, type } = this.state.currentPiece;
         effects.addLockParticles(matrix, x, y, this.renderer.blockSize, COLORS[type]);
       }
       originalLock();
 
-      // After lock, if there are clear events, show particles and alerts
       if (this.state.lastAction) {
         const action = this.state.lastAction;
         if (action.lines > 0) {
@@ -74,10 +118,7 @@ class TetrisGame {
           }
         }
 
-        // Show visual alert messages
         this.showActionAlerts(action);
-
-        // Play audio cue
         this.playActionSFX(action);
       }
 
@@ -135,7 +176,6 @@ class TetrisGame {
     div.textContent = text;
     this.alertOverlay.appendChild(div);
 
-    // Remove after animation completes
     setTimeout(() => {
       div.remove();
     }, 1200);
@@ -147,7 +187,6 @@ class TetrisGame {
     this.restartBtn.addEventListener('click', () => this.restart());
     this.restartGOBtn.addEventListener('click', () => this.restart());
 
-    // Allow restart from game over by clicking the overlay
     this.gameoverOverlay.addEventListener('click', () => this.restart());
   }
 
@@ -169,7 +208,7 @@ class TetrisGame {
       this.pauseOverlay.classList.add('active');
     } else {
       this.pauseOverlay.classList.remove('active');
-      this.lastFrame = performance.now(); // Avoid huge dt jump
+      this.lastFrame = performance.now();
     }
   }
 
@@ -204,11 +243,17 @@ class TetrisGame {
   }
 
   updateHUD() {
-    this.scoreEl.textContent = this.state.score;
-    this.linesEl.textContent = this.state.lines;
-    this.levelEl.textContent = this.state.level;
-    this.timeEl.textContent = this.formatTime(this.state.gameTime);
-    this.highScoreEl.textContent = this.state.highScore;
+    const score = this.state.score;
+    const level = this.state.level;
+
+    if (this.scoreEl) this.scoreEl.textContent = score;
+    if (this.linesEl) this.linesEl.textContent = this.state.lines;
+    if (this.levelEl) this.levelEl.textContent = level;
+    if (this.timeEl) this.timeEl.textContent = this.formatTime(this.state.gameTime);
+    if (this.highScoreEl) this.highScoreEl.textContent = this.state.highScore;
+
+    if (this.scorePillEl) this.scorePillEl.textContent = score;
+    if (this.levelPillEl) this.levelPillEl.textContent = level;
   }
 
   loop() {
@@ -220,22 +265,19 @@ class TetrisGame {
     const now = performance.now();
     let dt = now - this.lastFrame;
     this.lastFrame = now;
-    // Clamp dt to 100ms to prevent massive jumps on tab switch / breakpoint
     if (dt > 100) dt = 100;
 
-    // Update systems
     this.state.update(dt);
     this.input.update(dt);
+    if (this.touch) this.touch.update(dt);
     effects.update(dt);
 
-    // Sync pause overlay
     if (this.state.paused && !this.state.gameOver) {
       this.pauseOverlay.classList.add('active');
     } else if (!this.state.paused) {
       this.pauseOverlay.classList.remove('active');
     }
 
-    // Render
     this.renderer.render(this.state);
     this.updateHUD();
 
@@ -243,7 +285,6 @@ class TetrisGame {
   }
 }
 
-// Wait for DOM ready, then start
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => new TetrisGame());
 } else {

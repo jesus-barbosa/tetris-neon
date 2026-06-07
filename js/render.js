@@ -1,17 +1,83 @@
-// Beautiful high-performance HTML5 Canvas Renderer
+// Beautiful high-performance HTML5 Canvas Renderer with HiDPI support
 import { COLORS, SHAPES } from './pieces.js';
 import { effects } from './effects.js';
 
 export class CanvasRenderer {
-  constructor(canvas, holdCanvas, nextCanvas) {
-    this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+  constructor(boardCanvas, holdCanvas, nextCanvas) {
+    this.boardCanvas = boardCanvas;
+    this.ctx = boardCanvas.getContext('2d');
     this.holdCanvas = holdCanvas;
     this.holdCtx = holdCanvas.getContext('2d');
     this.nextCanvas = nextCanvas;
     this.nextCtx = nextCanvas.getContext('2d');
 
-    this.blockSize = 30; // 30x30 pixels per block
+    this.dpr = Math.max(1, window.devicePixelRatio || 1);
+
+    // Logical (CSS pixel) dimensions and block size. Will be set by setupDPR/resize.
+    this.blockSize = 30;
+    this.boardWidth = 300;   // CSS px
+    this.boardHeight = 600;  // CSS px
+    this.holdSize = 120;     // CSS px (square)
+    this.nextWidth = 120;    // CSS px
+    this.nextHeight = 400;   // CSS px
+
+    this.setupDPR();
+    this.setupResizeListener();
+  }
+
+  // Configure device pixel ratio scaling for crisp rendering on HiDPI displays
+  setupDPR() {
+    // Board
+    this.boardCanvas.width = this.boardWidth * this.dpr;
+    this.boardCanvas.height = this.boardHeight * this.dpr;
+    this.boardCanvas.style.width = this.boardWidth + 'px';
+    this.boardCanvas.style.height = this.boardHeight + 'px';
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    // Hold
+    this.holdCanvas.width = this.holdSize * this.dpr;
+    this.holdCanvas.height = this.holdSize * this.dpr;
+    this.holdCanvas.style.width = this.holdSize + 'px';
+    this.holdCanvas.style.height = this.holdSize + 'px';
+    this.holdCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+    // Next
+    this.nextCanvas.width = this.nextWidth * this.dpr;
+    this.nextCanvas.height = this.nextHeight * this.dpr;
+    this.nextCanvas.style.width = this.nextWidth + 'px';
+    this.nextCanvas.style.height = this.nextHeight + 'px';
+    this.nextCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+  }
+
+  // Reconfigure the renderer for a new board size. Called by the resize handler
+  // and during responsive layout switches.
+  resizeBoard({ blockSize, boardWidth, boardHeight, holdSize, nextWidth, nextHeight } = {}) {
+    if (blockSize !== undefined) this.blockSize = blockSize;
+    if (boardWidth !== undefined) this.boardWidth = boardWidth;
+    if (boardHeight !== undefined) this.boardHeight = boardHeight;
+    if (holdSize !== undefined) this.holdSize = holdSize;
+    if (nextWidth !== undefined) this.nextWidth = nextWidth;
+    if (nextHeight !== undefined) this.nextHeight = nextHeight;
+
+    // Recompute DPR (in case user moved window to different display)
+    this.dpr = Math.max(1, window.devicePixelRatio || 1);
+    this.setupDPR();
+  }
+
+  // Listen for viewport changes (rotation, window resize, devtools toggle)
+  setupResizeListener() {
+    let raf = null;
+    const onChange = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const event = new CustomEvent('renderer:viewportchange', {
+          detail: { dpr: this.dpr }
+        });
+        window.dispatchEvent(event);
+      });
+    };
+    window.addEventListener('resize', onChange);
+    window.addEventListener('orientationchange', onChange);
   }
 
   // Draw a block with bevel and neon styling
@@ -57,17 +123,18 @@ export class CanvasRenderer {
   drawGrid(board) {
     const rows = board.rows;
     const cols = board.cols;
+    const bs = this.blockSize;
 
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const cell = board.grid[r][c];
         if (cell !== 0) {
-          this.drawBlock(this.ctx, c * this.blockSize, r * this.blockSize, this.blockSize, COLORS[cell]);
+          this.drawBlock(this.ctx, c * bs, r * bs, bs, COLORS[cell]);
         } else {
           // Draw subtle background grid cells
           this.ctx.strokeStyle = 'rgba(0, 240, 240, 0.04)';
           this.ctx.lineWidth = 1;
-          this.ctx.strokeRect(c * this.blockSize, r * this.blockSize, this.blockSize, this.blockSize);
+          this.ctx.strokeRect(c * bs, r * bs, bs, bs);
         }
       }
     }
@@ -75,12 +142,15 @@ export class CanvasRenderer {
 
   // Draw the main board
   render(state) {
-    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    const ctx = this.ctx;
+    const bs = this.blockSize;
+
+    ctx.clearRect(0, 0, this.boardWidth, this.boardHeight);
 
     // Apply screen shake offset
     const [shakeX, shakeY] = effects.getShakeOffset();
-    this.ctx.save();
-    this.ctx.translate(shakeX, shakeY);
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
 
     // 1. Draw static grid
     this.drawGrid(state.board);
@@ -96,10 +166,10 @@ export class CanvasRenderer {
         for (let c = 0; c < matrix[r].length; c++) {
           if (matrix[r][c] !== 0) {
             this.drawBlock(
-              this.ctx,
-              (x + c) * this.blockSize,
-              (ghostY + r) * this.blockSize,
-              this.blockSize,
+              ctx,
+              (x + c) * bs,
+              (ghostY + r) * bs,
+              bs,
               color,
               true // isGhost
             );
@@ -112,13 +182,12 @@ export class CanvasRenderer {
         for (let c = 0; c < matrix[r].length; c++) {
           if (matrix[r][c] !== 0) {
             const blockY = y + r;
-            // Draw only if it is visible on-screen (y >= 0)
             if (blockY >= 0) {
               this.drawBlock(
-                this.ctx,
-                (x + c) * this.blockSize,
-                blockY * this.blockSize,
-                this.blockSize,
+                ctx,
+                (x + c) * bs,
+                blockY * bs,
+                bs,
                 color
               );
             }
@@ -128,9 +197,9 @@ export class CanvasRenderer {
     }
 
     // 3. Draw particles and explosions
-    effects.draw(this.ctx, this.blockSize, state.board.cols);
+    effects.draw(ctx, bs, state.board.cols);
 
-    this.ctx.restore();
+    ctx.restore();
 
     // 4. Draw Hold panel & Next Queue panel
     this.drawHoldPanel(state.holdPiece);
@@ -179,17 +248,22 @@ export class CanvasRenderer {
   }
 
   drawHoldPanel(holdPiece) {
-    this.drawPieceCentered(this.holdCtx, holdPiece, this.holdCanvas.width, this.holdCanvas.height, 25);
+    // Auto-scale to fit the hold canvas at its current CSS size
+    const scale = Math.min(this.holdSize, this.holdSize) * 0.55;
+    this.drawPieceCentered(this.holdCtx, holdPiece, this.holdSize, this.holdSize, scale);
   }
 
   drawNextPanel(nextQueue) {
-    this.nextCtx.clearRect(0, 0, this.nextCanvas.width, this.nextCanvas.height);
+    const ctx = this.nextCtx;
+    ctx.clearRect(0, 0, this.nextWidth, this.nextHeight);
 
-    const scale = 22;
-    const boxHeight = this.nextCanvas.height / 5;
+    const count = Math.min(5, nextQueue.length);
+    if (count === 0) return;
 
-    // Draw up to 5 next pieces
-    for (let i = 0; i < Math.min(5, nextQueue.length); i++) {
+    const boxHeight = this.nextHeight / 5;
+    const scale = Math.min(boxHeight, this.nextWidth) * 0.5;
+
+    for (let i = 0; i < count; i++) {
       const type = nextQueue[i];
       const matrix = SHAPES[type];
       const size = matrix.length;
@@ -211,7 +285,7 @@ export class CanvasRenderer {
       const activeH = maxY - minY + 1;
 
       const boxY = i * boxHeight;
-      const offsetX = (this.nextCanvas.width - activeW * scale) / 2 - minX * scale;
+      const offsetX = (this.nextWidth - activeW * scale) / 2 - minX * scale;
       const offsetY = boxY + (boxHeight - activeH * scale) / 2 - minY * scale;
 
       const color = COLORS[type];
@@ -221,7 +295,7 @@ export class CanvasRenderer {
           if (matrix[r][c] !== 0) {
             const drawX = offsetX + c * scale;
             const drawY = offsetY + r * scale;
-            this.drawBlock(this.nextCtx, drawX, drawY, scale, color);
+            this.drawBlock(ctx, drawX, drawY, scale, color);
           }
         }
       }

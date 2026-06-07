@@ -1,4 +1,4 @@
-/* Tetris Neon SRS CSS Stylesheet */
+/* Tetris Neon SRS — Responsive Stylesheet (v1.0.1 Mobile MVP) */
 
 :root {
   --bg-color: #05050d;
@@ -20,6 +20,17 @@
   --glow-cyan: 0 0 10px rgba(0, 240, 240, 0.6), 0 0 20px rgba(0, 240, 240, 0.3);
   --glow-magenta: 0 0 10px rgba(240, 0, 240, 0.6), 0 0 20px rgba(240, 0, 240, 0.3);
   --glow-red: 0 0 10px rgba(240, 0, 0, 0.6), 0 0 20px rgba(240, 0, 0, 0.3);
+  --glow-green: 0 0 10px rgba(0, 240, 0, 0.6), 0 0 20px rgba(0, 240, 0, 0.3);
+  --glow-purple: 0 0 10px rgba(160, 0, 240, 0.6), 0 0 20px rgba(160, 0, 240, 0.3);
+  --glow-orange: 0 0 10px rgba(240, 160, 0, 0.6), 0 0 20px rgba(240, 160, 0, 0.3);
+
+  /* Default block size (desktop). Overridden by media queries. */
+  --board-block-size: 30px;
+  --board-width: 304px;
+  --board-height: 604px;
+  --hold-size: 120px;
+  --next-width: 120px;
+  --next-height: 400px;
 }
 
 * {
@@ -27,27 +38,37 @@
   margin: 0;
   padding: 0;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-body {
+html, body {
   background-color: var(--bg-color);
   color: var(--text-color);
   font-family: var(--font-family);
+  height: 100%;
+  width: 100%;
   overflow: hidden;
-  height: 100vh;
+  overscroll-behavior: none;
+}
+
+body {
   display: flex;
   justify-content: center;
   align-items: center;
+  touch-action: none;
+  -webkit-touch-callout: none;
 }
 
 #game-wrapper {
   position: relative;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: flex;
   justify-content: center;
   align-items: center;
   perspective: 1000px;
+  overflow: hidden;
 }
 
 /* Background grid animation */
@@ -57,7 +78,7 @@ body {
   left: 0;
   width: 200%;
   height: 200%;
-  background-image: 
+  background-image:
     linear-gradient(rgba(0, 240, 240, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(0, 240, 240, 0.03) 1px, transparent 1px);
   background-size: 50px 50px;
@@ -71,47 +92,59 @@ body {
   100% { background-position: 0 1000px; }
 }
 
-/* Main Container Layout */
+/* ============================================================ */
+/*  Main Container Layout                                       */
+/* ============================================================ */
+
 #game-container {
   position: relative;
   z-index: 10;
   display: flex;
-  gap: 25px;
+  flex-direction: row;
   align-items: stretch;
-  max-width: 900px;
-  padding: 20px;
+  gap: 20px;
+  padding: 16px;
+  max-width: 100vw;
+  max-height: 100vh;
+  max-height: 100dvh;
 }
 
-/* Panels */
+/* Top bar (mobile only, hidden on desktop) */
+.topbar {
+  display: none;
+}
+
+/* Side panels — hidden by default on touch devices, shown on desktop */
 .side-panel {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   width: 160px;
+  flex-shrink: 0;
 }
 
 .panel-box {
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
   border-radius: 12px;
-  padding: 15px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .panel-box h3 {
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   letter-spacing: 2px;
   color: #88a;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   text-transform: uppercase;
   font-weight: 700;
 }
 
-/* Stats Box */
 .stats-box {
   flex-grow: 1;
   justify-content: space-around;
@@ -125,25 +158,24 @@ body {
 }
 
 .stat-label {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: #668;
   letter-spacing: 1px;
 }
 
 .stat-val {
-  font-size: 1.6rem;
+  font-size: 1.4rem;
   font-weight: 800;
   color: var(--color-I);
   text-shadow: var(--glow-cyan);
 }
 
-/* Score displays */
 .score-display {
-  font-size: 1.8rem;
+  font-size: 1.6rem;
   font-weight: 900;
   color: #f000f0;
   text-shadow: var(--glow-magenta);
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .high-score-wrapper {
@@ -158,72 +190,89 @@ body {
   font-weight: bold;
 }
 
-/* Center Board Canvas Area */
+.next-box {
+  flex-grow: 1;
+}
+
+/* ============================================================ */
+/*  Center Board Canvas Area                                    */
+/* ============================================================ */
+
 .board-wrapper {
   position: relative;
   background: var(--panel-bg);
   border: 2px solid rgba(0, 240, 240, 0.3);
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   box-shadow: 0 0 25px rgba(0, 240, 240, 0.15), inset 0 0 20px rgba(0, 0, 0, 0.8);
-  width: 304px;
-  height: 604px;
+  width: var(--board-width);
+  height: var(--board-height);
+  flex-shrink: 0;
 }
 
 #tetris-canvas {
   display: block;
   background: transparent;
+  width: 100%;
+  height: 100%;
 }
 
 /* Floating Alerts Overlay */
 #alert-overlay {
   position: absolute;
-  top: 30%;
+  top: 25%;
   left: 0;
   width: 100%;
   pointer-events: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   z-index: 20;
 }
 
 .alert-msg {
-  font-size: 1.3rem;
+  font-size: 1.1rem;
   font-weight: 900;
   letter-spacing: 1.5px;
   color: #fff;
   text-shadow: 0 0 8px rgba(255, 255, 255, 0.8);
   animation: alertFadeIn 1s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
-  padding: 5px 15px;
+  padding: 4px 12px;
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.1);
+  white-space: nowrap;
 }
 
 .alert-msg.tetris {
   color: var(--color-L);
   text-shadow: 0 0 10px var(--color-L);
-  font-size: 1.7rem;
+  font-size: 1.5rem;
 }
 
 .alert-msg.tspin {
   color: var(--color-T);
   text-shadow: 0 0 10px var(--color-T);
-  font-size: 1.5rem;
+  font-size: 1.3rem;
+}
+
+.alert-msg.levelup {
+  color: var(--color-S);
+  text-shadow: 0 0 10px var(--color-S);
+  font-size: 1.3rem;
 }
 
 .alert-msg.b2b {
   color: var(--color-O);
   text-shadow: 0 0 8px var(--color-O);
-  font-size: 1rem;
+  font-size: 0.9rem;
 }
 
 .alert-msg.combo {
   color: var(--color-S);
   text-shadow: 0 0 8px var(--color-S);
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 @keyframes alertFadeIn {
@@ -258,35 +307,35 @@ body {
 
 .overlay-content {
   text-align: center;
-  padding: 25px;
+  padding: 20px;
   width: 90%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 15px;
+  gap: 12px;
 }
 
-/* Titles and Typography */
 .glow-title {
-  font-size: 2rem;
+  font-size: 1.8rem;
   font-weight: 900;
   letter-spacing: 4px;
   background: linear-gradient(135deg, #00f0f0, #f000f0);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  background-clip: text;
   filter: drop-shadow(0 0 8px rgba(0, 240, 240, 0.5));
   margin-bottom: 2px;
 }
 
 .subtitle {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   letter-spacing: 3px;
   color: #668;
   font-weight: bold;
 }
 
 .glow-text {
-  font-size: 1.8rem;
+  font-size: 1.6rem;
   font-weight: 800;
   letter-spacing: 2px;
   color: var(--color-I);
@@ -298,7 +347,6 @@ body {
   text-shadow: var(--glow-red);
 }
 
-/* Badges and Values */
 .key-badge {
   background: #224;
   border: 1px solid #446;
@@ -308,25 +356,25 @@ body {
   font-family: monospace;
   color: #00f0f0;
   font-weight: bold;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .final-score-box {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  padding: 15px 30px;
+  padding: 12px 24px;
   border-radius: 10px;
-  margin: 10px 0;
+  margin: 8px 0;
 }
 
 .final-score-box p {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: #88a;
   letter-spacing: 1.5px;
 }
 
 .glow-val {
-  font-size: 2.2rem;
+  font-size: 2rem;
   font-weight: 900;
   color: #f000f0;
   text-shadow: var(--glow-magenta);
@@ -340,17 +388,19 @@ body {
   border-radius: 25px;
   color: #00f0f0;
   cursor: pointer;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: bold;
   letter-spacing: 2px;
-  padding: 10px 30px;
+  padding: 9px 26px;
   transition: all 0.2s ease;
   text-shadow: 0 0 2px #00f0f0;
   box-shadow: 0 0 10px rgba(0, 240, 240, 0.2);
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.neon-btn:hover {
+.neon-btn:hover, .neon-btn:active {
   background: #00f0f0;
   color: #05050d;
   box-shadow: 0 0 25px rgba(0, 240, 240, 0.6);
@@ -364,7 +414,7 @@ body {
   text-shadow: 0 0 2px #f000f0;
 }
 
-.neon-btn.secondary:hover {
+.neon-btn.secondary:hover, .neon-btn.secondary:active {
   background: #f000f0;
   color: #05050d;
   box-shadow: 0 0 25px rgba(240, 0, 240, 0.6);
@@ -372,34 +422,34 @@ body {
 }
 
 .neon-btn.mini {
-  font-size: 0.85rem;
-  padding: 8px 20px;
+  font-size: 0.8rem;
+  padding: 7px 18px;
 }
 
-/* Controls Guide table */
+/* Controls Guide */
 .controls-guide {
   width: 100%;
-  margin-top: 15px;
+  margin-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-top: 15px;
+  padding-top: 12px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 200px;
+  gap: 5px;
+  max-height: 180px;
   overflow-y: auto;
 }
 
 .controls-guide h3 {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: #668;
   letter-spacing: 1.5px;
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .control-row {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: #bbf;
 }
 
@@ -411,4 +461,304 @@ body {
 
 .control-row span:last-child {
   color: #88a;
+}
+
+/* ============================================================ */
+/*  Touch D-Pad (hidden on desktop, shown only on touch devices)*/
+/* ============================================================ */
+
+.touch-pad {
+  display: none; /* Hidden by default */
+}
+
+/* ============================================================ */
+/*  Tablet (640–1023): narrower side panels                    */
+/* ============================================================ */
+
+@media (max-width: 1023px) and (min-width: 641px) {
+  :root {
+    --board-block-size: 26px;
+    --board-width: 264px;
+    --board-height: 524px;
+    --hold-size: 100px;
+    --next-width: 100px;
+    --next-height: 320px;
+  }
+
+  .side-panel { width: 110px; gap: 12px; }
+  .stat-val { font-size: 1.2rem; }
+  .score-display { font-size: 1.3rem; }
+  .panel-box { padding: 10px; }
+  .glow-title { font-size: 1.5rem; letter-spacing: 3px; }
+  .glow-text { font-size: 1.4rem; }
+  .glow-val { font-size: 1.6rem; }
+  .alert-msg { font-size: 0.95rem; }
+  .alert-msg.tetris { font-size: 1.2rem; }
+}
+
+/* ============================================================ */
+/*  Touch devices (hover: none): show d-pad                     */
+/* ============================================================ */
+
+@media (hover: none) and (pointer: coarse) {
+  .touch-pad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    width: 100%;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .dpad-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .tp-btn {
+    flex: 1 1 auto;
+    min-width: 60px;
+    min-height: 56px;
+    background: rgba(0, 240, 240, 0.05);
+    border: 1.5px solid rgba(0, 240, 240, 0.4);
+    border-radius: 12px;
+    color: var(--color-I);
+    font-size: 1.3rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-shadow: 0 0 4px var(--color-I);
+    box-shadow: 0 0 8px rgba(0, 240, 240, 0.15), inset 0 0 6px rgba(0, 240, 240, 0.1);
+    transition: all 0.08s ease;
+    -webkit-appearance: none;
+    appearance: none;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    padding: 0;
+  }
+
+  .tp-btn:active,
+  .tp-btn.is-pressed {
+    background: rgba(0, 240, 240, 0.35);
+    border-color: #00f0f0;
+    color: #05050d;
+    text-shadow: none;
+    transform: scale(0.95);
+    box-shadow: 0 0 18px rgba(0, 240, 240, 0.7), inset 0 0 8px rgba(0, 240, 240, 0.3);
+  }
+
+  .tp-icon {
+    pointer-events: none;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    letter-spacing: 0.5px;
+  }
+
+  /* Color per action */
+  .tp-hold { color: var(--color-O); border-color: rgba(240, 160, 0, 0.4); text-shadow: 0 0 4px var(--color-O); box-shadow: 0 0 8px rgba(240, 160, 0, 0.15), inset 0 0 6px rgba(240, 160, 0, 0.1); }
+  .tp-hold:active { background: rgba(240, 160, 0, 0.35); border-color: var(--color-O); box-shadow: 0 0 18px rgba(240, 160, 0, 0.7); }
+
+  .tp-harddrop { color: var(--color-S); border-color: rgba(0, 240, 0, 0.4); text-shadow: 0 0 4px var(--color-S); box-shadow: 0 0 8px rgba(0, 240, 0, 0.15), inset 0 0 6px rgba(0, 240, 0, 0.1); }
+  .tp-harddrop:active { background: rgba(0, 240, 0, 0.35); border-color: var(--color-S); box-shadow: 0 0 18px rgba(0, 240, 0, 0.7); }
+
+  .tp-softdrop { color: var(--color-I); }
+
+  .tp-move { color: var(--color-J); border-color: rgba(0, 0, 240, 0.4); text-shadow: 0 0 4px rgba(0, 0, 240, 0.7); }
+  .tp-move:active { background: rgba(0, 0, 240, 0.35); border-color: var(--color-J); box-shadow: 0 0 18px rgba(0, 0, 240, 0.7); }
+
+  .tp-rotate { color: var(--color-T); border-color: rgba(160, 0, 240, 0.4); text-shadow: 0 0 4px var(--color-T); }
+  .tp-rotate:active { background: rgba(160, 0, 240, 0.35); border-color: var(--color-T); box-shadow: 0 0 18px rgba(160, 0, 240, 0.7); }
+
+  .tp-utility { color: #88a; border-color: rgba(136, 136, 170, 0.3); font-size: 0.9rem; min-height: 44px; }
+  .tp-utility:active { background: rgba(136, 136, 170, 0.25); border-color: #88a; box-shadow: 0 0 12px rgba(136, 136, 170, 0.4); }
+
+  .utility-row { margin-top: 4px; }
+}
+
+/* ============================================================ */
+/*  Mobile portrait (<640): vertical layout                     */
+/* ============================================================ */
+
+@media (max-width: 640px) {
+  :root {
+    --board-block-size: 22px;
+    --board-width: 224px;
+    --board-height: 444px;
+    --hold-size: 70px;
+    --next-width: 70px;
+    --next-height: 250px;
+  }
+
+  #game-wrapper { align-items: stretch; }
+
+  #game-container {
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 8px;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+  }
+
+  /* Show the compact top bar */
+  .topbar {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  .topbar-title {
+    font-size: 0.95rem;
+    font-weight: 900;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #00f0f0, #f000f0);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .topbar-stats {
+    display: flex;
+    gap: 6px;
+  }
+
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    font-size: 0.7rem;
+  }
+
+  .pill-label {
+    color: #668;
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+  }
+
+  .pill-val {
+    color: var(--color-I);
+    font-weight: 800;
+    text-shadow: var(--glow-cyan);
+  }
+
+  /* Hide desktop side panels on small screens; the top bar replaces them. */
+  .side-panel { display: none; }
+
+  .board-wrapper { margin: 0 auto; }
+
+  /* Reorganize: side-panels replaced by inline hold/next render via the board's overlays.
+     We keep the existing hold-canvas/next-canvas in the DOM for renderer access,
+     but visually hide them on small screens. */
+  .left-panel, .right-panel {
+    display: none !important;
+  }
+
+  /* Touch d-pad takes the place of side panels in the visual flow. */
+  .touch-pad {
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .glow-title { font-size: 1.4rem; letter-spacing: 2px; }
+  .glow-text { font-size: 1.2rem; }
+  .glow-val { font-size: 1.6rem; }
+  .alert-msg { font-size: 0.85rem; padding: 3px 8px; }
+  .alert-msg.tetris { font-size: 1.1rem; }
+  .alert-msg.tspin { font-size: 1rem; }
+
+  .neon-btn { font-size: 0.85rem; padding: 8px 22px; }
+  .controls-guide { max-height: 120px; }
+  .control-row { font-size: 0.65rem; }
+}
+
+/* ============================================================ */
+/*  Very small phones (≤360 px)                                */
+/* ============================================================ */
+
+@media (max-width: 360px) {
+  :root {
+    --board-block-size: 18px;
+    --board-width: 184px;
+    --board-height: 364px;
+  }
+  .topbar-title { font-size: 0.85rem; }
+  .tp-btn { min-width: 50px; min-height: 50px; font-size: 1.1rem; }
+  .tp-hold .tp-icon, .tp-harddrop .tp-icon { font-size: 0.8rem; }
+}
+
+/* ============================================================ */
+/*  Mobile landscape: keep the 3-column layout but compact      */
+/* ============================================================ */
+
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --board-block-size: 20px;
+    --board-width: 204px;
+    --board-height: 404px;
+    --hold-size: 60px;
+    --next-width: 60px;
+    --next-height: 180px;
+  }
+
+  #game-container { flex-direction: row; gap: 6px; padding: 6px; }
+
+  .topbar { display: none; }
+
+  /* Restore side panels in a minimal form */
+  .side-panel {
+    display: flex !important;
+    width: 70px;
+    gap: 6px;
+  }
+  .panel-box { padding: 6px; }
+  .panel-box h3 { font-size: 0.65rem; margin-bottom: 4px; letter-spacing: 1px; }
+  .stat-val { font-size: 0.9rem; }
+  .stat-label { font-size: 0.55rem; }
+  .score-display { font-size: 0.9rem; }
+  .high-score-wrapper { font-size: 0.6rem; }
+
+  .touch-pad {
+    flex-direction: column;
+    width: 70px;
+    padding: 6px;
+    gap: 4px;
+  }
+  .dpad-row { gap: 4px; }
+  .tp-btn { min-width: 50px; min-height: 36px; font-size: 0.95rem; }
+  .tp-hold .tp-icon, .tp-harddrop .tp-icon { font-size: 0.7rem; }
+  .utility-row { display: none; }
+}
+
+/* ============================================================ */
+/*  Safe-area insets (iPhone notch / home indicator)            */
+/* ============================================================ */
+
+@supports (padding: max(0px)) {
+  #game-container {
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: max(8px, env(safe-area-inset-right));
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
 }
