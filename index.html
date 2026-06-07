@@ -2,7 +2,12 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#05050d">
+  <meta name="description" content="Tetris Neon SRS — Modern Tetris implementation in vanilla JS with the official SRS rotation system, neon Canvas visuals and synthesized Korobeiniki music.">
   <title>Tetris Neon SRS</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -12,7 +17,16 @@
     <div class="bg-grid"></div>
 
     <div id="game-container">
-      <!-- Left Panel: Hold & Stats -->
+      <!-- Top compact bar (visible only on small screens) -->
+      <div class="topbar">
+        <span class="topbar-title">TETRIS NEON</span>
+        <div class="topbar-stats">
+          <span class="stat-pill"><span class="pill-label">SCORE</span><span id="score-val-pill" class="pill-val">0</span></span>
+          <span class="stat-pill"><span class="pill-label">LVL</span><span id="level-val-pill" class="pill-val">0</span></span>
+        </div>
+      </div>
+
+      <!-- Left Panel: Hold & Stats (desktop/tablet) -->
       <div class="side-panel left-panel">
         <div class="panel-box">
           <h3>HOLD</h3>
@@ -48,7 +62,7 @@
             <h1 class="glow-title">TETRIS NEON</h1>
             <p class="subtitle">SRS GUIDELINE ENGINE</p>
             <button id="start-btn" class="neon-btn">JUGAR</button>
-            <div class="controls-guide">
+            <div class="controls-guide" id="controls-guide">
               <h3>CONTROLES</h3>
               <div class="control-row"><span>← / →</span><span>Mover</span></div>
               <div class="control-row"><span>↓</span><span>Caída suave</span></div>
@@ -86,7 +100,7 @@
         </div>
       </div>
 
-      <!-- Right Panel: Score & Next Queue -->
+      <!-- Right Panel: Score & Next Queue (desktop/tablet) -->
       <div class="side-panel right-panel">
         <div class="panel-box">
           <h3>SCORE</h3>
@@ -100,6 +114,48 @@
         <div class="panel-box next-box">
           <h3>NEXT</h3>
           <canvas id="next-canvas" width="120" height="400"></canvas>
+        </div>
+      </div>
+
+      <!-- Touch D-Pad (visible only on touch devices via @media (hover: none)) -->
+      <div id="touch-pad" class="touch-pad" aria-hidden="true">
+        <div class="dpad-row top-row">
+          <button class="tp-btn tp-hold" data-action="hold" type="button">
+            <span class="tp-icon">HOLD</span>
+          </button>
+          <button class="tp-btn tp-harddrop" data-action="hardDrop" type="button">
+            <span class="tp-icon">HARD</span>
+          </button>
+        </div>
+        <div class="dpad-row mid-row">
+          <button class="tp-btn tp-move" data-action="left" type="button" aria-label="Mover izquierda">
+            <span class="tp-icon">&#9664;</span>
+          </button>
+          <button class="tp-btn tp-softdrop" data-action="softDrop" type="button" aria-label="Caída suave">
+            <span class="tp-icon">&#9660;</span>
+          </button>
+          <button class="tp-btn tp-move" data-action="right" type="button" aria-label="Mover derecha">
+            <span class="tp-icon">&#9654;</span>
+          </button>
+        </div>
+        <div class="dpad-row bottom-row">
+          <button class="tp-btn tp-rotate" data-action="rotateCCW" type="button" aria-label="Rotar antihorario">
+            <span class="tp-icon">&#8634;</span>
+          </button>
+          <button class="tp-btn tp-rotate" data-action="rotateCW" type="button" aria-label="Rotar horario">
+            <span class="tp-icon">&#8635;</span>
+          </button>
+        </div>
+        <div class="dpad-row utility-row">
+          <button class="tp-btn tp-utility" data-action="pause" type="button" aria-label="Pausa">
+            <span class="tp-icon">II</span>
+          </button>
+          <button class="tp-btn tp-utility" data-action="restart" type="button" aria-label="Reiniciar">
+            <span class="tp-icon">&#8635;</span>
+          </button>
+          <button class="tp-btn tp-utility" data-action="mute" type="button" aria-label="Silenciar">
+            <span class="tp-icon">M</span>
+          </button>
         </div>
       </div>
     </div>

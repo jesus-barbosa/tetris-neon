@@ -258,10 +258,147 @@ npm test
 
 ## 🛣️ Roadmap post-v1.0 (ideas)
 
-- Controles táctiles (mobile / swipe)
+- ~~Controles táctiles (mobile / swipe)~~ → en v1.0.1 (ver abajo)
 - Theme switcher (neon, classic, monochrome)
 - Settings UI (DAS/ARR ajustables, volumen)
 - Online leaderboard
 - Modo versus / sprint
 - Animación de "tuck" / "extend" para pieces
 - Ghost piece color según trayector
+
+---
+
+## 📱 v1.0.1 — Mobile MVP
+
+**Objetivo:** que el juego se vea correctamente y sea **jugable** en teléfonos y tablets.
+
+### Diagnóstico previo (verificado en v1.0)
+
+| # | Problema | Origen |
+|---|----------|--------|
+| 1 | El layout requiere ~714 px de ancho (board 304 + 2×160 panels + gaps); no cabe en iPhone (390 px) | `style.css` sin media queries, side-panels fijos a 160 px |
+| 2 | Sin controles táctiles | `input.js` solo escucha `keydown`/`keyup` |
+| 3 | Viewport permite zoom | `index.html:5` no incluye `user-scalable=no` |
+| 4 | Canvas a CSS pixels → borroso en HiDPI/Retina | `render.js:14` usa `blockSize = 30` fijo, sin `devicePixelRatio` |
+| 5 | `touch-action` no configurado → pinch-zoom/scroll sobre botones | `style.css` sin reglas de touch |
+| 6 | Sin PWA meta tags | `index.html` minimalista |
+
+### Plan de implementación (4 fases, orden C → A → B → D1)
+
+#### Fase C · Renderer HiDPI + adaptativo
+**`js/render.js`**
+
+- `blockSize` parametrizable en el constructor (default 30).
+- `setupDPR()`: ajusta `canvas.width = cssWidth × dpr` y `canvas.height = cssHeight × dpr`; aplica `ctx.scale(dpr, dpr)`.
+- `resizeBoard(cssWidth, cssHeight)`: recalcula `blockSize` para que el board 10×20 quepa en el ancho disponible con padding; resize de los mini-canvas (hold/next) proporcional.
+- Listener de `resize` y `orientationchange` (con `requestAnimationFrame` debounce) que llame a `resizeBoard`.
+- CSS del `#tetris-canvas` cambia a `width: 100%; height: auto; max-width: 304px;` para que el navegador haga el escalado de presentación, y el renderer mantiene el pixel-ratio interno.
+
+#### Fase A · Viewport y config base
+**`index.html`, `css/style.css`**
+
+- Meta viewport: `width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover`.
+- PWA meta: `apple-mobile-web-app-capable=yes`, `mobile-web-app-capable=yes`, `theme-color=#05050d`, `apple-mobile-web-app-status-bar-style=black-translucent`.
+- `body`: `overscroll-behavior: none; touch-action: none; -webkit-tap-highlight-color: transparent;`.
+- Detección: variable CSS `--is-touch` vía `@media (hover: none) and (pointer: coarse)`.
+- `<meta name="theme-color">` y `<link rel="apple-touch-icon">` placeholder.
+
+#### Fase B · Layout responsive (3 breakpoints)
+**`css/style.css`, `index.html`**
+
+| Breakpoint | Layout |
+|------------|--------|
+| `≥1024 px` | Actual 3 columnas (Hold+Stats \| Board \| Score+Next). Sin cambios. |
+| `640–1023 px` | 2 columnas reducidas. Side-panels a 90–100 px. Canvas con `max-width: 280px`. Controles del menú colapsan. |
+| `<640 px` | Vertical apilado. Top bar con score compact. Board centrado (full width con padding 8 px). Hold y Next en strip horizontal junto al board. Stats inline en top bar. |
+
+- Reordenamiento DOM con `display: contents` para que CSS Grid/Flex decida el orden visual sin tocar el HTML.
+- Tipografía adaptativa: `glow-title` baja de 2 rem a 1.4 rem en `<640 px`.
+- `aspect-ratio: 1/2` en `.board-wrapper` para mantener proporción 10×20.
+- Media queries `@media (orientation: portrait)` y `(orientation: landscape)` para ajustes finos (landscape en móvil: side-panels pequeños a los lados).
+
+#### Fase D1 · D-pad virtual
+**`js/touch.js` (NUEVO), `index.html`, `css/style.css`, `js/main.js`**
+
+- 6 botones: `◄`, `▼`, `►`, `↻`, `↺`, `HOLD`, `HARD DROP` (en realidad 7 si se separa HOLD y HARD DROP).
+- `min-width/min-height: 60 px` cada uno (HIG de Apple recomienda ≥44 px).
+- `display: none` por defecto; `@media (hover: none)` lo muestra.
+- Nueva clase `TouchInput` paralela a `KeyboardInput`, con `pointerdown`/`pointerup`/`pointermove`.
+- Reusa el mismo flujo: invoca `state.move()`, `state.rotate()`, `state.hold()`, `state.hardDrop()`. DAS/ARR idéntico (170/40 ms).
+- `main.js` decide instancia: `'ontouchstart' in window || matchMedia('(hover: none)').matches` → construye `TouchInput`.
+- `touch-action: manipulation` en los botones para evitar delay 300 ms de tap en iOS Safari.
+- Feedback visual `:active` con glow neón intensified.
+
+### Diseño del D-pad
+
+```
+┌──────────────────────────────────┐
+│  [   HOLD   ]   [  HARD DROP  ]  │  ← top (right hand)
+│                                  │
+│   [ ◄ ]    [ ▼ ]    [ ► ]        │  ← movement
+│                                  │
+│         [ ↻ ]    [ ↺ ]           │  ← rotation
+└──────────────────────────────────┘
+```
+
+### Estructura final (mobile portrait, <640 px)
+
+```
+┌──────────────────────────────┐
+│   TETRIS NEON   SCORE: 0     │  ← top bar
+├──────────────────────────────┤
+│  ┌──┐  ┌────┐  ┌──┐         │
+│  │HOLD│  BOARD  │NEXT│       │  ← main row
+│  └──┘  └────┘  └──┘         │
+├──────────────────────────────┤
+│  [ ◄ ] [ ▼ ] [ ► ] [ ↻ ] [↺] │  ← touch d-pad
+│  [ HOLD  ]   [ HARD DROP ]   │
+└──────────────────────────────┘
+```
+
+### Archivos a tocar (5)
+
+| Archivo | Cambio |
+|---------|--------|
+| `index.html` | Meta viewport, PWA tags, wrapper de d-pad, reorganización DOM con `display: contents` |
+| `css/style.css` | Media queries, `.touch-pad` styles, layout grid responsive |
+| `js/render.js` | `blockSize` parametrizable, `setupDPR()`, `resizeBoard()`, listener de `resize` |
+| `js/touch.js` | **NUEVO** — clase `TouchInput` con D-pad virtual |
+| `js/main.js` | Detección de touch e instanciación de `TouchInput` |
+
+### Tests
+- Los 11 tests `node:test` no se tocan (la lógica pura queda igual).
+- Plan v1.0.1.1: añadir tests para `TouchInput` solo si la lógica de puntero crece (debounce, double-tap, etc.).
+
+### No se hace en v1.0.1 (queda para roadmap)
+- Gestos de swipe (D2)
+- D-pad con toggle on/off (D3)
+- Safe-area-inset para notch de iPhone
+- Lock de orientación
+- Ripple animation
+- `visibilitychange` → pausar música en background
+- Settings UI (DAS/ARR ajustables)
+
+### Verificación post-impl
+1. Probar en Chrome DevTools `Toggle device toolbar` (iPhone 14, iPad Mini, Pixel 7)
+2. Probar en Safari iOS real (si disponible)
+3. `npm test` → 11/11 verde
+4. Commit en rama `feat/mobile-support` → merge a `main`
+5. Push → GitHub Pages redespliega automático
+6. Verificar en https://jesus-barbosa.github.io/tetris-neon/ desde el celular
+
+---
+
+## 🔮 Roadmap post-v1.0.1
+
+- Theme switcher (neon, classic, monochrome)
+- Settings UI (DAS/ARR ajustables, volumen)
+- Online leaderboard
+- Modo versus / sprint
+- Animación de "tuck" / "extend" para pieces
+- Ghost piece color según trayector
+- Gestos swipe (Fase D2)
+- Lock de orientación
+- Safe-area-inset
+- Ripple animation
+- Pausa en background con `visibilitychange`
